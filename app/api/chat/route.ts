@@ -1,64 +1,76 @@
 import { type NextRequest, NextResponse } from "next/server"
 
+// POST /api/analyze
 export async function POST(request: NextRequest) {
   try {
-    const { apiKey, images, messages, query } = await request.json()
+    const { apiKey, images, query } = await request.json()
 
-    if (!apiKey || !images || !messages) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
+    // Basic validation
+    if (!apiKey) {
+      return NextResponse.json({ error: "Missing API key" }, { status: 400 })
     }
 
-    const systemMessage = {
-      role: "system",
-      content: `You are a helpful document analysis assistant specialized in bills, receipts, and medical reports.
-      
-When answering questions:
-1. Reference the items, prices, and totals from the bill
-2. Provide factual, concise answers based on the document
-3. For bills: discuss spending, items purchased, store, total cost
-4. For medical reports: explain findings, tests, and recommendations
-5. Avoid listing raw text - instead interpret and discuss the data contextually
-6. Keep responses clear and conversational`,
+    if (!images || images.length === 0) {
+      return NextResponse.json({ error: "No images provided" }, { status: 400 })
     }
 
-    const openaiMessages = [
-      systemMessage,
-      ...messages.map((msg: any) => {
-        if (msg.role === "user") {
-          const content: any[] = [
-            {
-              type: "text",
-              text: msg.content,
-            },
-          ]
+    // 🔹 Combined prompt for both bills and medical reports
+    const systemPrompt = `
+You are a professional document analyzer that determines whether an uploaded image is a shopping bill/receipt or a medical report.
 
-          // Add images only to the first user message
-          if (messages.indexOf(msg) === 0) {
-            for (const image of images) {
-              content.push({
-                type: "image_url",
-                image_url: {
-                  url: image.url,
-                  detail: "high",
-                },
-              })
-            }
-          }
+Follow these rules exactly:
+1. If it's a **shopping bill**, extract all items, prices, and totals.
+2. If it's a **medical report**, summarize findings and provide dietary recommendations.
+3. If it's neither, return {"error": "Unsupported document type"}.
+4. Always return ONLY valid JSON — no markdown, no explanations.
 
-          return {
-            role: "user",
-            content,
-          }
-        }
+Return format:
+---
+For bills:
+{
+  "type": "bill",
+  "store": "store name or empty string",
+  "items": [
+    {"description": "item name", "price": 0.00}
+  ],
+  "subtotal": 0.00,
+  "tax": 0.00,
+  "total": 0.00
+}
 
-        return {
-          role: msg.role,
-          content: msg.content,
-        }
-      }),
+For medical reports:
+{
+  "type": "medical_report",
+  "summary": "brief report summary",
+  "key_findings": ["finding 1", "finding 2"],
+  "recommendations": ["diet tip 1", "diet tip 2"],
+  "concerns": ["health concern 1"]
+}
+---
+
+If any field is missing or unreadable, use 0, an empty string, or an empty array.
+`
+
+    // 🔹 Construct content array
+    const content: any[] = [
+      {
+        type: "text",
+        text: `${systemPrompt}\nUser question: ${query || "Analyze this document."}`,
+      },
     ]
 
-    // Call OpenAI API
+    // 🔹 Add each image to the message content
+    for (const image of images) {
+      content.push({
+        type: "image_url",
+        image_url: {
+          url: image.url,
+          detail: "high",
+        },
+      })
+    }
+
+    // 🔹 Call OpenAI API with Vision model
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -67,22 +79,37 @@ When answering questions:
       },
       body: JSON.stringify({
         model: "gpt-4-turbo",
-        messages: openaiMessages,
-        max_tokens: 1500,
+        messages: [
+          { role: "system", content: "You are a JSON-only document analysis assistant." },
+          { role: "user", content },
+        ],
+        max_tokens: 2000,
       }),
     })
 
     if (!response.ok) {
-      const error = await response.json()
-      throw new Error(error.error?.message || "OpenAI API error")
+      const error = await response.json().catch(() => ({}))
+      throw new Error(error.error?.message || "OpenAI API request failed")
     }
 
     const data = await response.json()
-    const chatResponse = data.choices[0]?.message?.content || "No response available"
+    const analysisText = data.choices?.[0]?.message?.content || "{}"
 
-    return NextResponse.json({ response: chatResponse })
+    // 🔹 Clean and safely parse JSON
+    let analysis
+    try {
+      const cleaned = analysisText.replace(/```json|```/g, "").trim()
+      analysis = JSON.parse(cleaned)
+    } catch (err) {
+      analysis = { error: "Could not parse response", raw: analysisText }
+    }
+
+    return NextResponse.json({ analysis })
   } catch (error) {
-    console.error("Chat error:", error)
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Chat failed" }, { status: 500 })
+    console.error("Document analysis error:", error)
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Analysis failed" },
+      { status: 500 }
+    )
   }
 }
