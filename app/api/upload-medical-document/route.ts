@@ -5,17 +5,23 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData()
     const file = formData.get("file") as File
     const userId = formData.get("userId") as string
+    const reportType = formData.get("reportType") as string
 
     if (!file || !userId) {
       return NextResponse.json({ error: "File and user ID are required" }, { status: 400 })
     }
 
-    console.log("[v0] Uploading document:", file.name, "for user:", userId)
+    if (!reportType) {
+      return NextResponse.json({ error: "Report type is required" }, { status: 400 })
+    }
+
+    console.log("[v0] Uploading document:", file.name, "for user:", userId, "report type:", reportType)
 
     // Prepare form data for backend API
     const backendFormData = new FormData()
     backendFormData.append("report", file)
     backendFormData.append("userId", userId)
+    backendFormData.append("reportType", reportType)
 
     // Call the real backend API
     const backendUrl = "https://urogenous-uninfused-janis.ngrok-free.dev/api/v1/ocr-report-reading/medical-report"

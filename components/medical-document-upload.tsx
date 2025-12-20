@@ -6,6 +6,8 @@ import { useState, useCallback } from "react"
 import { Upload, FileText, X, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 
 interface MedicalDocumentUploadProps {
   userId: string
@@ -14,6 +16,7 @@ interface MedicalDocumentUploadProps {
 
 export default function MedicalDocumentUpload({ userId, onUploadSuccess }: MedicalDocumentUploadProps) {
   const [file, setFile] = useState<File | null>(null)
+  const [reportType, setReportType] = useState("")
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState("")
@@ -76,12 +79,19 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
 
   const handleRemoveFile = () => {
     setFile(null)
+    setReportType("")
     setError("")
     setSuccess("")
   }
 
   const handleUpload = async () => {
     if (!file) return
+
+    // Validate report type
+    if (!reportType.trim()) {
+      setError("Please enter a report type")
+      return
+    }
 
     setIsUploading(true)
     setError("")
@@ -91,6 +101,7 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
       const formData = new FormData()
       formData.append("file", file)
       formData.append("userId", userId)
+      formData.append("reportType", reportType.trim())
 
       const response = await fetch("/api/upload-medical-document", {
         method: "POST",
@@ -105,6 +116,7 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
 
       setSuccess(data.message || "The document is being processed and will be visible in the previously scanned documents once the process is complete.")
       setFile(null)
+      setReportType("")
 
       // Trigger refresh of parent component
       if (onUploadSuccess) {
@@ -172,6 +184,24 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
         )}
       </div>
 
+      {/* Report Type Input Field */}
+      {file && (
+        <div className="mt-4">
+          <Label htmlFor="report-type" className="text-slate-900">
+            Report Type <span className="text-red-600">*</span>
+          </Label>
+          <Input
+            id="report-type"
+            type="text"
+            placeholder="e.g., Blood Test, Diabetes Test, Kidney Ultrasound"
+            value={reportType}
+            onChange={(e) => setReportType(e.target.value)}
+            className="mt-2"
+            disabled={isUploading}
+          />
+        </div>
+      )}
+
       {error && (
         <div className="mt-4 rounded-lg bg-red-50 border border-red-200 p-3">
           <p className="text-sm text-red-700">{error}</p>
@@ -187,8 +217,8 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
       {file && !success && (
         <Button
           onClick={handleUpload}
-          disabled={isUploading}
-          className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors"
+          disabled={isUploading || !reportType.trim()}
+          className="mt-6 w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isUploading ? (
             <>
