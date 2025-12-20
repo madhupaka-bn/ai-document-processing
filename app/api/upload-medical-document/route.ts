@@ -1,7 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
 
-let processingState = false
-
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData()
@@ -14,37 +12,44 @@ export async function POST(request: NextRequest) {
 
     console.log("[v0] Uploading document:", file.name, "for user:", userId)
 
-    // Simulate upload delay
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    // Prepare form data for backend API
+    const backendFormData = new FormData()
+    backendFormData.append("report", file)
+    backendFormData.append("userId", userId)
 
-    // Set processing state to true
-    processingState = true
+    // Call the real backend API
+    const backendUrl = "https://urogenous-uninfused-janis.ngrok-free.dev/api/v1/ocr-report-reading/medical-report"
+    
+    try {
+      const response = await fetch(backendUrl, {
+        method: "POST",
+        body: backendFormData,
+        headers: {
+          "ngrok-skip-browser-warning": "true",
+          "User-Agent": "v0-medical-analyzer",
+        },
+      })
 
-    // Simulate processing by setting it back to false after 5 seconds
-    setTimeout(() => {
-      processingState = false
-      console.log("[v0] Document processing completed")
-    }, 5000)
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        console.error(`Backend API error: ${response.status}`, errorData)
+        throw new Error(errorData.message || `Backend API returned status ${response.status}`)
+      }
 
-    return NextResponse.json({
-      success: true,
-      message: "Document uploaded successfully and is being processed",
-      data: {
-        documentId: `doc_${Date.now()}`,
-        status: "processing",
-        estimatedTime: "2-3 minutes",
-      },
-    })
+      const data = await response.json()
+      console.log("[v0] Backend response:", data)
+
+      return NextResponse.json({
+        success: true,
+        message: "The document is being processed and will be visible in the previously scanned documents once the process is complete.",
+        data: data,
+      })
+    } catch (backendError: any) {
+      console.error("Backend API error:", backendError)
+      throw new Error(backendError.message || "Failed to communicate with backend API")
+    }
   } catch (error: any) {
     console.error("Error uploading document:", error)
     return NextResponse.json({ error: error.message || "Failed to upload document" }, { status: 500 })
   }
-}
-
-// Endpoint to check current processing state
-export async function GET(request: NextRequest) {
-  return NextResponse.json({
-    isProcessing: processingState,
-    message: processingState ? "Document is currently being processed" : "No document is being processed",
-  })
 }

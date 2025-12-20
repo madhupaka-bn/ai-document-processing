@@ -103,7 +103,7 @@ export default function MedicalDocumentUpload({ userId, onUploadSuccess }: Medic
         throw new Error(data.error || "Failed to upload document")
       }
 
-      setSuccess("Document uploaded successfully! Processing has started.")
+      setSuccess(data.message || "The document is being processed and will be visible in the previously scanned documents once the process is complete.")
       setFile(null)
 
       // Trigger refresh of parent component
