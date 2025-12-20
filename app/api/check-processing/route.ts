@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { getApiUrl } from "@/lib/config"
 
 export async function GET(request: NextRequest) {
   try {
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "User ID is required" }, { status: 400 })
     }
 
-    const backendUrl = `https://urogenous-uninfused-janis.ngrok-free.dev/api/v1/ocr-report-reading/current-proccessing-status?user_id=${userId}`
+    const backendUrl = `${getApiUrl("ocr-report-reading/current-proccessing-status")}?user_id=${userId}`
 
     try {
       const response = await fetch(backendUrl, {

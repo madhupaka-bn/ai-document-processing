@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { getApiUrl } from "@/lib/config"
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const backendUrl = `https://urogenous-uninfused-janis.ngrok-free.dev/api/v1/ocr-report-reading/medical-report-by-id?id=${id}`
+    const backendUrl = `${getApiUrl("ocr-report-reading/medical-report-by-id")}?id=${id}`
 
     const response = await fetch(backendUrl, {
       method: "GET",
