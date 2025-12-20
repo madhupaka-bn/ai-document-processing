@@ -31,6 +31,7 @@ export default function Home() {
   const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [refreshRecords, setRefreshRecords] = useState(0)
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const previousProcessingState = useRef<boolean>(false)
 
@@ -76,6 +77,8 @@ export default function Home() {
         if (previousProcessingState.current && !data.isProcessing) {
           // Processing just completed - show success modal
           setShowSuccessModal(true)
+          // Trigger records refresh
+          setRefreshRecords(prev => prev + 1)
         }
         previousProcessingState.current = false
         setIsProcessing(false)
@@ -92,16 +95,12 @@ export default function Home() {
   }
 
   const handleUploadSuccess = () => {
-    // Refresh processing status and records list after upload
-    setIsProcessing(true)
-    previousProcessingState.current = true
+    // After upload, check processing status from server
     checkProcessingStatus()
   }
 
   const handleSuccessModalClose = () => {
     setShowSuccessModal(false)
-    // Refresh the records list to show the newly processed document
-    window.location.reload()
   }
 
   return (
@@ -143,7 +142,7 @@ export default function Home() {
           )}
 
           {/* Previously Scanned Records Section */}
-          <PreviousRecords userId={USER_ID} onRecordClick={handleRecordClick} />
+          <PreviousRecords key={refreshRecords} userId={USER_ID} onRecordClick={handleRecordClick} />
         </>
         {/* )} */}
       </div>
