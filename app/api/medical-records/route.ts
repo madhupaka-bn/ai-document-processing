@@ -6,7 +6,7 @@ const dummyRecords = [
     userId: "127054",
     documentType: "Blood Test",
     uploadDate: "2024-01-15T10:30:00Z",
-    originalFileUrl: "https://example.com/files/blood_test_2024.pdf",
+    originalImageUrl: "https://example.com/files/blood_test_2024.pdf",
     status: "completed",
     analysis: {
       reportType: "Complete Blood Count (CBC)",
@@ -59,7 +59,7 @@ const dummyRecords = [
     userId: "127054",
     documentType: "Ultrasound",
     uploadDate: "2024-01-10T14:20:00Z",
-    originalFileUrl: "https://example.com/files/abdominal_ultrasound_2024.pdf",
+    originalImageUrl: "https://example.com/files/abdominal_ultrasound_2024.pdf",
     status: "completed",
     analysis: {
       reportType: "Abdominal Ultrasound",
@@ -109,7 +109,7 @@ const dummyRecords = [
     userId: "127054",
     documentType: "Lipid Profile",
     uploadDate: "2024-01-05T09:15:00Z",
-    originalFileUrl: "https://example.com/files/lipid_profile_2024.pdf",
+    originalImageUrl: "https://example.com/files/lipid_profile_2024.pdf",
     status: "completed",
     analysis: {
       reportType: "Lipid Panel",

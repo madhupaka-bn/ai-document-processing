@@ -1,15 +1,17 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { FileText, Calendar, Loader2, AlertCircle } from "lucide-react"
+import { FileText, Calendar, Loader2, AlertCircle, ExternalLink } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { Badge } from "./ui/badge"
 
 interface Record {
   _id: string
   aiVersion: string
   processingStatus: string
+  reportType:String
   createdAt: string
-  originalFileUrl?: string
+  originalImageUrl?: string
 }
 
 interface PreviousRecordsProps {
@@ -85,19 +87,27 @@ export default function PreviousRecords({ userId, onRecordClick }: PreviousRecor
                   <FileText className="h-5 w-5 text-blue-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-slate-900 truncate">Medical Report</h3>
+                  <h3 className="font-semibold text-slate-900 truncate">{record.reportType?.toUpperCase() || 'Medical Report'}</h3>
                   <p className="text-sm text-slate-600 mt-1">AI: {record.aiVersion}</p>
-                  {record.originalFileUrl && (
+                  {record?.originalImageUrl && (
                     <a
-                      href={record.originalFileUrl}
+                      href={record.originalImageUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm text-blue-600 hover:text-blue-800 underline mt-1 block truncate"
                       onClick={(e) => e.stopPropagation()}
+                      className="flex items-center"
                     >
-                      View Original File
+                    <Badge
+                      variant="outline"
+                      className="flex mt-1 items-center justify-center gap-1 cursor-pointer text-[10px] bg-blue-50 text-blue-600 hover:text-blue-800"
+                    >
+                      <span className="mt-1">View Original File</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Badge>
                     </a>
-                  )}
+                   )
+                  }
+
                   <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
                     <Calendar className="h-3 w-3" />
                     <span>{new Date(record.createdAt).toLocaleDateString()}</span>
