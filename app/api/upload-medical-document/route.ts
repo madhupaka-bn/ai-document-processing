@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server"
+import { getApiUrl } from "@/lib/config"
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,7 +25,7 @@ export async function POST(request: NextRequest) {
     backendFormData.append("reportType", reportType)
 
     // Call the real backend API
-    const backendUrl = "https://urogenous-uninfused-janis.ngrok-free.dev/api/v1/ocr-report-reading/medical-report"
+    const backendUrl = getApiUrl("ocr-report-reading/medical-report")
     
     try {
       const response = await fetch(backendUrl, {
