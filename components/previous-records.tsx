@@ -9,6 +9,7 @@ interface Record {
   aiVersion: string
   processingStatus: string
   createdAt: string
+  originalFileUrl?: string
 }
 
 interface PreviousRecordsProps {
@@ -86,6 +87,17 @@ export default function PreviousRecords({ userId, onRecordClick }: PreviousRecor
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-slate-900 truncate">Medical Report</h3>
                   <p className="text-sm text-slate-600 mt-1">AI: {record.aiVersion}</p>
+                  {record.originalFileUrl && (
+                    <a
+                      href={record.originalFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-blue-600 hover:text-blue-800 underline mt-1 block truncate"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      View Original File
+                    </a>
+                  )}
                   <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
                     <Calendar className="h-3 w-3" />
                     <span>{new Date(record.createdAt).toLocaleDateString()}</span>
