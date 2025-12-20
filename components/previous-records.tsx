@@ -110,7 +110,7 @@ export default function PreviousRecords({ userId, onRecordClick }: PreviousRecor
 
                   <div className="flex items-center gap-2 mt-2 text-xs text-slate-500">
                     <Calendar className="h-3 w-3" />
-                    <span>{new Date(record.createdAt).toLocaleDateString()}</span>
+                    <span>{new Date(record.createdAt).toLocaleString('en-GB', {day: '2-digit',month: '2-digit',year: 'numeric',hour: '2-digit',minute: '2-digit',hour12: true})}</span>
                   </div>
                   <div className="mt-3">
                     <span
