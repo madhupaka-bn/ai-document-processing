@@ -5,6 +5,8 @@ import { Send, Loader, AlertCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import BillTable from "./bill-table"
+import NutritionCard from "./nutrition-card"
+import MedicalReportCard from "./medical-report-card"
 
 interface Message {
   id: string
@@ -16,9 +18,10 @@ interface Message {
 interface ChatInterfaceProps {
   apiKey: string
   images: { name: string; url: string; type: string }[]
+  mode: "bill" | "nutrition" | "medical"
 }
 
-export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
+export default function ChatInterface({ apiKey, images, mode }: ChatInterfaceProps) {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState("")
   const [isLoading, setIsLoading] = useState(true)
@@ -34,13 +37,21 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
     scrollToBottom()
   }, [messages])
 
-  // Initial analysis on component mount
   useEffect(() => {
     const analyzeImages = async () => {
       setIsLoading(true)
       setError("")
 
       try {
+        let query = ""
+        if (mode === "bill") {
+          query = "Extract all items and prices from this bill."
+        } else if (mode === "nutrition") {
+          query = "Give me the number of calories with breakdown of proteins, carbs, etc in the food in the image."
+        } else {
+          query = "Extract important medical information from this report."
+        }
+
         const response = await fetch("/api/analyze", {
           method: "POST",
           headers: {
@@ -49,7 +60,8 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
           body: JSON.stringify({
             apiKey,
             images,
-            query: "Extract all items and prices from this bill.",
+            query,
+            mode,
           }),
         })
 
@@ -59,11 +71,15 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
           throw new Error(data.error || "Failed to analyze documents")
         }
 
+        let contentLabel = "Bill Analysis"
+        if (mode === "nutrition") contentLabel = "Nutrition Analysis"
+        if (mode === "medical") contentLabel = "Medical Report Analysis"
+
         setMessages([
           {
             id: "1",
             role: "assistant",
-            content: "Bill Analysis",
+            content: contentLabel,
             data: data.analysis,
           },
         ])
@@ -135,7 +151,13 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
         <Card className="flex-1 border-slate-200 bg-white p-6 shadow-md flex flex-col">
           <div className="mb-4 flex items-center gap-2">
             <div className="h-3 w-3 rounded-full bg-green-500"></div>
-            <h2 className="text-lg font-semibold text-slate-900">Document Analysis</h2>
+            <h2 className="text-lg font-semibold text-slate-900">
+              {mode === "bill"
+                ? "Bill Analysis"
+                : mode === "nutrition"
+                  ? "Nutrition Analysis"
+                  : "Medical Report Analysis"}
+            </h2>
           </div>
 
           {error && (
@@ -159,7 +181,13 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
                   <div key={message.id}>
                     {message.data ? (
                       <div>
-                        <BillTable data={message.data} />
+                        {mode === "bill" ? (
+                          <BillTable data={message.data} />
+                        ) : mode === "nutrition" ? (
+                          <NutritionCard data={message.data} />
+                        ) : (
+                          <MedicalReportCard data={message.data} />
+                        )}
                       </div>
                     ) : (
                       <div className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -200,7 +228,13 @@ export default function ChatInterface({ apiKey, images }: ChatInterfaceProps) {
                     handleSendMessage()
                   }
                 }}
-                placeholder="Ask a question about the bill..."
+                placeholder={
+                  mode === "bill"
+                    ? "Ask a question about the bill..."
+                    : mode === "nutrition"
+                      ? "Ask about nutritional details..."
+                      : "Ask about the medical report..."
+                }
                 className="flex-1 rounded-lg border border-slate-300 bg-white px-4 py-2 text-slate-900 placeholder-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 focus:outline-none"
                 disabled={isLoading}
               />

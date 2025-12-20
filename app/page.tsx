@@ -1,24 +1,57 @@
 "use client"
 
-import { useState } from "react"
-import { Sparkles, FileText } from "lucide-react"
+import { useState, useEffect } from "react"
+import { FileText, Loader2 } from "lucide-react"
 import { Card } from "@/components/ui/card"
-import ApiKeyForm from "@/components/api-key-form"
-import ImageUpload from "@/components/image-upload"
-import ChatInterface from "@/components/chat-interface"
+// import ApiKeyForm from "@/components/api-key-form"
+import MedicalDocumentUpload from "@/components/medical-document-upload"
+import PreviousRecords from "@/components/previous-records"
+import RecordDetailModal from "@/components/record-detail-modal"
+
+// Hardcoded user ID as requested
+const USER_ID = "127054"
 
 export default function Home() {
-  const [apiKey, setApiKey] = useState("")
-  const [uploadedImages, setUploadedImages] = useState<{ name: string; url: string; type: string }[]>([])
-  const [showChat, setShowChat] = useState(false)
+  // const [apiKey, setApiKey] = useState("")
+  // const handleApiKeySubmit = (key: string) => {
+  //   setApiKey(key)
+  // }
 
-  const handleApiKeySubmit = (key: string) => {
-    setApiKey(key)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [processingMessage, setProcessingMessage] = useState("")
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null)
+  const [showModal, setShowModal] = useState(false)
+
+  // Check if there's a document currently being processed
+  useEffect(() => {
+    checkProcessingStatus()
+  }, [])
+
+  const checkProcessingStatus = async () => {
+    try {
+      const response = await fetch(`/api/check-processing?userId=${USER_ID}`)
+      const data = await response.json()
+
+      if (data.isProcessing) {
+        setIsProcessing(true)
+        setProcessingMessage(data.message || "We are currently processing the earlier document. Please wait.")
+      } else {
+        setIsProcessing(false)
+        setProcessingMessage("")
+      }
+    } catch (error) {
+      console.error("Error checking processing status:", error)
+    }
   }
 
-  const handleImagesUpload = (images: { name: string; url: string; type: string }[]) => {
-    setUploadedImages(images)
-    setShowChat(true)
+  const handleRecordClick = (recordId: string) => {
+    setSelectedRecordId(recordId)
+    setShowModal(true)
+  }
+
+  const handleUploadSuccess = () => {
+    // Refresh processing status and records list after upload
+    checkProcessingStatus()
   }
 
   return (
@@ -28,52 +61,53 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-blue-100 p-2">
-              <Sparkles className="h-6 w-6 text-blue-600" />
+              <FileText className="h-6 w-6 text-blue-600" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-slate-900">Document Analyzer</h1>
-              <p className="mt-1 text-sm text-slate-600">Analyze receipts, medical reports & more with AI</p>
+              <h1 className="text-3xl font-bold text-slate-900">Medical Document Analyzer</h1>
+              <p className="mt-1 text-sm text-slate-600">Upload and analyze medical reports with AI</p>
             </div>
           </div>
         </div>
       </header>
 
       {/* Main Content */}
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {!apiKey ? (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+        {/* {!apiKey ? (
           <ApiKeyForm onSubmit={handleApiKeySubmit} />
-        ) : !showChat ? (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <Card className="border-slate-200 bg-white p-8 shadow-md">
-              <div className="mb-6 flex items-center gap-2">
-                <FileText className="h-5 w-5 text-blue-600" />
-                <h2 className="text-xl font-semibold text-slate-900">Upload Documents</h2>
+        ) : ( */}
+        <>
+          {/* Upload Section or Processing Message */}
+          {isProcessing ? (
+            <Card className="border-yellow-200 bg-yellow-50 p-8">
+              <div className="flex items-center gap-4">
+                <Loader2 className="h-8 w-8 animate-spin text-yellow-600" />
+                <div>
+                  <h3 className="text-lg font-semibold text-yellow-900">Processing in Progress</h3>
+                  <p className="text-sm text-yellow-700 mt-1">{processingMessage}</p>
+                </div>
               </div>
-              <ImageUpload onUpload={handleImagesUpload} />
             </Card>
+          ) : (
+            <MedicalDocumentUpload userId={USER_ID} onUploadSuccess={handleUploadSuccess} />
+          )}
 
-            <div className="rounded-lg border border-slate-200 bg-blue-50 p-6">
-              <h3 className="mb-4 font-semibold text-slate-900">How it works</h3>
-              <ul className="space-y-3 text-sm text-slate-700">
-                <li className="flex gap-3">
-                  <span className="rounded-full bg-blue-200 px-2 py-0.5 text-xs font-bold text-blue-700">1</span>
-                  <span>Upload images of shopping bills or medical reports</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="rounded-full bg-blue-200 px-2 py-0.5 text-xs font-bold text-blue-700">2</span>
-                  <span>AI analyzes the documents automatically</span>
-                </li>
-                <li className="flex gap-3">
-                  <span className="rounded-full bg-blue-200 px-2 py-0.5 text-xs font-bold text-blue-700">3</span>
-                  <span>Ask follow-up questions about the content</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        ) : (
-          <ChatInterface apiKey={apiKey} images={uploadedImages} />
-        )}
+          {/* Previously Scanned Records Section */}
+          <PreviousRecords userId={USER_ID} onRecordClick={handleRecordClick} />
+        </>
+        {/* )} */}
       </div>
+
+      {/* Record Detail Modal */}
+      {showModal && selectedRecordId && (
+        <RecordDetailModal
+          recordId={selectedRecordId}
+          onClose={() => {
+            setShowModal(false)
+            setSelectedRecordId(null)
+          }}
+        />
+      )}
     </main>
   )
 }
